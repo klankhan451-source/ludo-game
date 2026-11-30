@@ -11,6 +11,8 @@
   :root{
     --bg:#F7F5EF; --ink:#242B35; --muted:#66707E;
     --card:#FFFFFF; --line:#E7E2D6;
+    /* Round-3 lobby palette: deep blue → purple (Ludo King style). */
+    --lobby-ink:#FFFFFF; --lobby-muted:#C9CDF2; --lobby-line:rgba(255,255,255,.28);
     --gold:#F59E0B; --gold-lip:#B45309; --coral:#F43F5E; --coral-lip:#BE123C;
     --green:#00A651; --green-lip:#00703A; --blue:#1B9BD8; --blue-lip:#0F6FA3;
     --red:#E8232A; --yellow:#FFB800;
@@ -61,7 +63,6 @@
   .logo{font-family:"Fredoka",sans-serif;font-weight:700;font-size:56px;text-align:center;line-height:1;
     color:var(--ink);letter-spacing:1px;}
   .logo .lr{color:var(--red);} .logo .lg{color:var(--green);} .logo .ly{color:var(--yellow);} .logo .lb{color:var(--blue);}
-  .tagline{text-align:center;color:var(--muted);font-weight:800;margin-top:4px;}
   .topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
   .topbar .title{font-family:"Fredoka",sans-serif;font-size:22px;font-weight:600;flex:1;text-align:center;}
   .iconbtn{width:42px;height:42px;border-radius:13px;background:#fff;border:2px solid var(--line);
@@ -133,6 +134,7 @@
   .diceFace[data-v="1"] .pip.on,.diceFace[data-v="1"] .pip.lit{transform:scale(1.5);}
   @keyframes shake{0%,100%{transform:rotate(0);}25%{transform:rotate(-9deg) scale(1.06);}55%{transform:rotate(8deg);}80%{transform:rotate(-5deg) scale(1.03);}}
   #msgLine{text-align:center;color:var(--muted);font-weight:800;min-height:22px;margin-top:14px;font-size:15px;}
+  #msgLine:empty{min-height:0;margin-top:0;}
   #reactBar{display:none;gap:8px;justify-content:center;margin-top:8px;}
   #reactBar button{font-size:24px;background:#fff;border:2px solid var(--line);border-radius:12px;
     width:52px;height:44px;box-shadow:0 4px 0 #D8D2C2;}
@@ -160,37 +162,137 @@
   .statBox .num{font-family:"Fredoka",sans-serif;font-size:30px;font-weight:700;}
   .statBox .lab{color:var(--muted);font-weight:900;font-size:12px;text-transform:uppercase;letter-spacing:.5px;}
   .hidden{display:none !important;}
+
+  /* ---------- round 3: Ludo King lobby (home) + slim game bar ----------
+     The lobby is a full-screen deep blue → purple gradient stage. It is
+     applied only while the home screen is active (#frame:has), so the
+     setup/stats/help sheets keep their cream look, and it collapses to
+     nothing the moment a game starts. The game screen itself only gets
+     a slim header bar; the board/dice/cards are untouched. */
+  #frame:has(> #screen-home.active){
+    background:
+      radial-gradient(90% 42% at 88% 2%, rgba(255,214,64,.20), rgba(255,214,64,0) 62%),
+      radial-gradient(85% 40% at 4% 26%, rgba(0,229,255,.15), rgba(0,229,255,0) 60%),
+      radial-gradient(110% 55% at 50% 112%, rgba(236,64,122,.22), rgba(236,64,122,0) 62%),
+      linear-gradient(168deg,#3D5AFE 0%, #28348F 34%, #4527A0 68%, #311B92 100%);
+  }
+  #frame:has(> #screen-home.active) .scrollable{scrollbar-width:none;}
+  #frame:has(> #screen-home.active) .scrollable::-webkit-scrollbar{display:none;}
+
+  .lobbyTop{display:flex;align-items:center;gap:10px;}
+  .profileChip{display:flex;align-items:center;gap:9px;flex:1;min-width:0;
+    background:rgba(10,12,46,.42);border:2px solid var(--lobby-line);border-radius:999px;
+    padding:5px 14px 5px 5px;box-shadow:inset 0 2px 6px rgba(0,0,0,.35), 0 3px 0 rgba(5,6,30,.45);}
+  .avatarDot{width:36px;height:36px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 32% 28%, #FFECB3, #FFB300 72%);
+    border:2px solid rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;
+    font-size:19px;box-shadow:0 2px 5px rgba(0,0,0,.35);}
+  .profileChip .pmeta{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .profileChip .plabel{font-size:9.5px;font-weight:900;letter-spacing:1.4px;color:var(--lobby-muted);line-height:1.1;}
+  #nameInput{flex:1;min-width:0;background:transparent;border:none;color:#fff;
+    font-size:16.5px;font-weight:800;padding:2px 0;text-shadow:0 1px 2px rgba(0,0,0,.4);}
+  #nameInput::placeholder{color:rgba(255,255,255,.55);}
+  #nameInput:focus{outline:none;}
+  .profileChip:focus-within{border-color:#FFD740;box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(255,215,64,.35);}
+
+  .lobbyLogo{text-align:center;margin-top:26px;}
+  .lobbyLogo .logo{font-size:66px;letter-spacing:2px;
+    filter:drop-shadow(0 4px 0 rgba(8,9,40,.55)) drop-shadow(0 12px 20px rgba(0,0,0,.35));}
+  .lobbyLogo .logo span{-webkit-text-stroke:2.5px rgba(255,255,255,.92);
+    paint-order:stroke fill;text-shadow:0 3px 0 rgba(8,9,40,.35);}
+  .logoDice{display:inline-block;font-size:46px;vertical-align:-6px;margin-left:8px;
+    filter:drop-shadow(0 5px 7px rgba(0,0,0,.4));transform:rotate(10deg);}
+
+  .modeTiles{display:flex;flex-direction:column;gap:14px;margin-top:30px;}
+  .tileBtn{position:relative;display:flex;align-items:center;gap:14px;width:100%;
+    padding:15px 18px;border-radius:20px;color:#fff;text-align:left;
+    font-family:"Fredoka",sans-serif;transition:transform .06s, box-shadow .06s;}
+  .tileBtn:active{transform:translateY(5px);}
+  .tileBtn .tileIcon{width:50px;height:50px;border-radius:15px;flex:none;
+    background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.45);
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    box-shadow:inset 0 2px 4px rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.18);}
+  .tileBtn .tileText{flex:1;min-width:0;}
+  .tileBtn .tileName{display:block;font-size:22px;font-weight:600;letter-spacing:.3px;line-height:1.1;
+    text-shadow:0 2px 3px rgba(0,0,0,.28);}
+  .tileBtn .tileSub{display:block;font-family:"Nunito",sans-serif;font-size:12.5px;font-weight:800;
+    color:rgba(255,255,255,.85);margin-top:2px;}
+  .tileBtn .tileArrow{font-size:21px;font-weight:700;opacity:.85;flex:none;}
+  .tile-green{background:linear-gradient(180deg,#3CE882 0%,#00C853 55%,#00A651 100%);
+    box-shadow:0 7px 0 #00703A,0 16px 26px rgba(0,60,30,.45), inset 0 2px 0 rgba(255,255,255,.5);}
+  .tile-green:active{box-shadow:0 2px 0 #00703A,0 8px 14px rgba(0,60,30,.4), inset 0 2px 0 rgba(255,255,255,.5);}
+  .tile-blue{background:linear-gradient(180deg,#4FC3F7 0%,#1B9BD8 55%,#1283C4 100%);
+    box-shadow:0 7px 0 #0F6FA3,0 16px 26px rgba(4,40,80,.45), inset 0 2px 0 rgba(255,255,255,.5);}
+  .tile-blue:active{box-shadow:0 2px 0 #0F6FA3,0 8px 14px rgba(4,40,80,.4), inset 0 2px 0 rgba(255,255,255,.5);}
+  .tile-coral{background:linear-gradient(180deg,#FF7A90 0%,#F43F5E 55%,#E8234E 100%);
+    box-shadow:0 7px 0 #BE123C,0 16px 26px rgba(80,4,30,.45), inset 0 2px 0 rgba(255,255,255,.5);}
+  .tile-coral:active{box-shadow:0 2px 0 #BE123C,0 8px 14px rgba(80,4,30,.4), inset 0 2px 0 rgba(255,255,255,.5);}
+
+  .lobbyBottom{display:flex;justify-content:center;gap:16px;margin-top:26px;padding-bottom:6px;}
+  .miniBtn{display:flex;flex-direction:column;align-items:center;gap:5px;color:#fff;
+    font-family:"Fredoka",sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.3px;}
+  .miniBtn .miniIcon{width:56px;height:56px;border-radius:19px;
+    background:linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.10));
+    border:2px solid var(--lobby-line);
+    box-shadow:0 5px 0 rgba(5,6,30,.5),0 10px 18px rgba(0,0,0,.3), inset 0 2px 0 rgba(255,255,255,.4);
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    transition:transform .06s, box-shadow .06s;}
+  .miniBtn:active .miniIcon{transform:translateY(4px);box-shadow:0 1px 0 rgba(5,6,30,.5),0 5px 10px rgba(0,0,0,.3), inset 0 2px 0 rgba(255,255,255,.4);}
+
+  /* Game screen: slim header bar (back · title · coins). */
+  #screen-game .topbar{background:linear-gradient(180deg,#3949AB,#23265F);
+    border-radius:15px;padding:6px 8px;margin-bottom:10px;
+    box-shadow:0 4px 0 #14153A,0 10px 18px rgba(13,14,38,.30);}
+  #screen-game .topbar .title{color:#fff;font-size:19px;text-shadow:0 1px 2px rgba(0,0,0,.4);}
+  #screen-game .topbar .iconbtn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);
+    color:#fff;box-shadow:0 3px 0 rgba(5,6,30,.55);width:38px;height:38px;border-radius:12px;}
+  #screen-game .topbar .iconbtn:active{box-shadow:0 1px 0 rgba(5,6,30,.55);}
+  #screen-game .topbar .coinbar{box-shadow:0 3px 0 var(--gold-lip),0 6px 12px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.65);}
 </style>
 </head>
 <body>
 <div id="frame">
 
-  <!-- ================= HOME ================= -->
+  <!-- ================= HOME (round 3: Ludo King lobby) ================= -->
   <section id="screen-home" class="screen active">
     <div class="scrollable">
-      <div style="height:14px"></div>
-      <div class="logo"><span class="lr">L</span><span class="lg">U</span><span class="ly">D</span><span class="lb">O</span> 🎲</div>
-      <div class="tagline">The classic race home — with friends, the computer, or online!</div>
-      <div style="text-align:center;margin:14px 0 4px;"><span class="coinbar">🪙 <span id="homeCoins">0</span></span></div>
-
-      <div class="card" style="margin-top:12px;">
-        <label class="flabel" style="margin-top:0;">Your name</label>
-        <input id="nameInput" class="field" maxlength="14" placeholder="e.g. Alex" autocomplete="off">
-        <div style="height:14px"></div>
-        <button class="btn btn-coral" id="btnPassPlay">👨‍👩‍👧‍👦 Pass &amp; Play</button>
-        <div style="height:10px"></div>
-        <button class="btn btn-blue" id="btnVsCpu">🤖 Vs Computer</button>
-        <div style="height:10px"></div>
-        <button class="btn btn-green" id="btnOnline">🌐 Play Online</button>
-        <div style="height:10px"></div>
-        <div style="display:flex;gap:10px;">
-          <button class="btn btn-ghost" id="btnStats" style="flex:1;">🏆 My Stats</button>
-          <button class="btn btn-ghost" id="btnHelp" style="flex:1;">❓ Help</button>
+      <div class="lobbyTop">
+        <div class="profileChip">
+          <span class="avatarDot">👤</span>
+          <span class="pmeta">
+            <span class="plabel">PLAYER</span>
+            <input id="nameInput" maxlength="14" placeholder="e.g. Alex" autocomplete="off">
+          </span>
         </div>
+        <span class="coinbar">🪙 <span id="homeCoins">0</span></span>
       </div>
-      <p style="text-align:center;color:var(--muted);font-weight:700;font-size:13px;margin-top:14px;">
-        Coins are just for fun — they have no cash value. 🪙
-      </p>
+
+      <div class="lobbyLogo">
+        <div class="logo"><span class="lr">L</span><span class="lg">U</span><span class="ly">D</span><span class="lb">O</span><span class="logoDice">🎲</span></div>
+      </div>
+
+      <div class="modeTiles">
+        <button class="tileBtn tile-green" id="btnOnline">
+          <span class="tileIcon">🌐</span>
+          <span class="tileText"><span class="tileName">Play Online</span><span class="tileSub">Private rooms · play friends anywhere</span></span>
+          <span class="tileArrow">➜</span>
+        </button>
+        <button class="tileBtn tile-blue" id="btnVsCpu">
+          <span class="tileIcon"><svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true"><circle cx="24" cy="13" r="7.5" fill="#fff"/><path d="M24 21c-4.6 0-7.6 3.4-8.4 8.2-.5 3.1-1.9 4.9-3.9 6.3-1 .7-.4 2.5 1 2.5h22.6c1.4 0 2-1.8 1-2.5-2-1.4-3.4-3.2-3.9-6.3C31.6 24.4 28.6 21 24 21z" fill="#fff"/><rect x="10" y="39.5" width="28" height="4.6" rx="2.3" fill="#fff"/></svg></span>
+          <span class="tileText"><span class="tileName">Vs Computer</span><span class="tileSub">Practice against the computer</span></span>
+          <span class="tileArrow">➜</span>
+        </button>
+        <button class="tileBtn tile-coral" id="btnPassPlay">
+          <span class="tileIcon">👨‍👩‍👧‍👦</span>
+          <span class="tileText"><span class="tileName">Pass &amp; Play</span><span class="tileSub">2–4 players on this device</span></span>
+          <span class="tileArrow">➜</span>
+        </button>
+      </div>
+
+      <div class="lobbyBottom">
+        <button class="miniBtn" id="btnStats"><span class="miniIcon">🏆</span>My Stats</button>
+        <button class="miniBtn" id="btnHelp"><span class="miniIcon">❓</span>Help</button>
+      </div>
     </div>
   </section>
 
@@ -198,7 +300,7 @@
   <section id="screen-game" class="screen">
     <div class="topbar">
       <button class="iconbtn" id="btnLeaveGame">←</button>
-      <div class="title">🎲 Ludo</div>
+      <div class="title">Ludo</div>
       <span class="coinbar">🪙 <span id="gameCoins">0</span></span>
     </div>
     <div id="turnBanner">Let’s play!</div>
@@ -714,7 +816,7 @@ function renderGame() {
     const div = document.createElement('div');
     div.className = 'pcard' + (pi === st.turn && st.phase !== 'over' ? ' active' : '') + (p.rank ? ' done' : '');
     div.innerHTML = '<span class="pdot" style="background:' + COLOR_HEX[p.color] + '"></span>' +
-      '<span>' + escapeHtml(p.name) + (p.type === 'ai' ? ' 🤖' : '') + '</span>' +
+      '<span>' + escapeHtml(p.name) + '</span>' +
       '<span class="pfin">' + (p.rank ? '🏆 #' + p.rank : '🏠 ' + fin + '/4') + '</span>';
     row.appendChild(div);
   });
@@ -743,7 +845,7 @@ function renderGame() {
   } else if (G.mode === 'online' && cp.id !== myId) {
     banner.textContent = COLOR_EMOJI[cp.color] + ' ' + cp.name + '’s turn…';
   } else if (cp.type === 'ai') {
-    banner.textContent = '🤖 ' + cp.name + ' is thinking…';
+    banner.textContent = cp.name + ' is thinking…';
   } else if (G.mode === 'online') {
     banner.textContent = st.phase === 'move' ? '🎲 Your turn — tap a glowing token!' : '🎲 Your turn — tap the dice!';
   } else {
@@ -937,7 +1039,7 @@ function renderColorSeg() {
 }
 function openSetup(mode) {
   setupMode = mode;
-  $('setupTitle').textContent = mode === 'pass' ? '👨‍👩‍👧‍👦 Pass & Play' : '🤖 Vs Computer';
+  $('setupTitle').textContent = mode === 'pass' ? '👨‍👩‍👧‍👦 Pass & Play' : 'Vs Computer';
   $('setupSub').textContent = mode === 'pass'
     ? 'Everyone plays on this device — pass it around on each turn.'
     : 'You against the computer. Pick how many players are in the game.';
@@ -978,7 +1080,7 @@ function startLocalGame(mode, defs) {
   displayOverride = {};
   showScreen('screen-game');
   showDice(6);
-  msg(mode === 'pass' ? 'Pass the device to the player whose turn it is.' : 'Good luck — you move first when it’s your colour’s turn!');
+  msg(mode === 'pass' ? '' : 'Good luck — you move first when it’s your colour’s turn!');
   renderGame();
   driveAI();
 }
