@@ -20,7 +20,11 @@
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;color:var(--ink);
     font-family:"Nunito","Arial Rounded MT Bold",ui-rounded,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    user-select:none; -webkit-user-select:none; overscroll-behavior:none;}
+    user-select:none; -webkit-user-select:none; overscroll-behavior:none;
+    /* The game UI is a fixed, hand-tuned layout: never let the phone's
+       system font size / browser text boosting inflate the text, or
+       labels wrap and split mid-word on mobile (Jone, 2026-11-30). */
+    -webkit-text-size-adjust:100%; text-size-adjust:100%;}
   body{background:var(--bg);}
   body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
     background:
@@ -55,7 +59,7 @@
 
   .card{background:var(--card);border:2px solid var(--line);border-radius:20px;
     box-shadow:0 6px 16px rgba(60,50,20,.06);padding:16px;}
-  .coinbar{display:inline-flex;align-items:center;gap:6px;
+  .coinbar{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;
     background:linear-gradient(135deg,#FFD34D 0%,#F5A80B 60%,#E8930C 100%);color:#fff;
     border-radius:999px;padding:6px 13px;font-weight:900;font-size:17px;
     text-shadow:0 1px 2px rgba(120,70,0,.45);
@@ -213,7 +217,7 @@
     display:flex;align-items:center;justify-content:center;font-size:26px;
     box-shadow:inset 0 2px 4px rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.18);}
   .tileBtn .tileText{flex:1;min-width:0;}
-  .tileBtn .tileName{display:block;font-size:22px;font-weight:600;letter-spacing:.3px;line-height:1.1;
+  .tileBtn .tileName{display:block;font-size:22px;font-weight:600;letter-spacing:.3px;line-height:1.1;white-space:nowrap;
     text-shadow:0 2px 3px rgba(0,0,0,.28);}
   .tileBtn .tileSub{display:block;font-family:"Nunito",sans-serif;font-size:12.5px;font-weight:800;
     color:rgba(255,255,255,.85);margin-top:2px;}
@@ -885,11 +889,20 @@ async function afterAction(events) {
 
 async function doRoll() {
   if (!G || animating || G.state.phase !== 'roll' || !isMyTurnLocal()) return;
+  const g = G; // generation guard: bail if this game is left/replaced mid-roll
   animating = true; renderGame();
-  const res = L.rollDice(G.state, Math.random);
-  await animateDice(res.value);
-  if (G.mode === 'online') await onlineWriteState('roll');
-  animating = false;
+  let res;
+  try {
+    res = L.rollDice(G.state, Math.random);
+    await animateDice(res.value);
+    if (G !== g) return;
+    if (G.mode === 'online') await onlineWriteState('roll');
+    if (G !== g) return;
+  } finally {
+    /* Never leave `animating` wedged on — a stuck flag makes every
+       later tap a no-op and the game looks frozen. */
+    if (G === g) animating = false;
+  }
   if (res.events.some(e => e.type === 'forfeit')) msg('🎲🎲🎲 Three 6s in a row — turn forfeited!');
   else if (res.moves.length === 0) msg('No possible move — turn passes.');
   renderGame();
@@ -900,26 +913,36 @@ async function onTokenTap(pi, ti) {
   if (!G || animating || G.state.phase !== 'move' || pi !== G.state.turn || !isMyTurnLocal()) return;
   const legal = L.legalMoves(G.state, pi, G.state.dice);
   if (!legal.includes(ti)) return;
+  const g = G; // generation guard, as in doRoll()
   animating = true;
   const from = G.state.players[pi].tokens[ti];
   const events = L.performMove(G.state, ti);
   const to = G.state.players[pi].tokens[ti];
-  await animateMove(pi, ti, from, to);
-  if (G.mode === 'online') await onlineWriteState('move');
-  animating = false;
+  try {
+    await animateMove(pi, ti, from, to);
+    if (G !== g) return;
+    if (G.mode === 'online') await onlineWriteState('move');
+    if (G !== g) return;
+  } finally {
+    if (G === g) animating = false;
+  }
   afterAction(events);
 }
 
 async function driveAI() {
   if (!G || G.mode === 'online' || animating) return;
+  const g = G; // generation guard: a chain started for an abandoned game
+               // must not animate or hold `animating` in its replacement
   const st = G.state;
   if (st.phase === 'over' || currentPlayer().type !== 'ai') return;
   animating = true; renderGame();
   await sleep(650);
-  if (!G || G.state.phase === 'over') { animating = false; return; }
+  if (G !== g) return;
+  if (G.state.phase === 'over') { animating = false; return; }
   if (st.phase === 'roll') {
     const res = L.rollDice(st, Math.random);
     await animateDice(res.value);
+    if (G !== g) return;
     animating = false;
     if (res.moves.length === 0) { renderGame(); driveAI(); return; }
     renderGame();
@@ -928,11 +951,13 @@ async function driveAI() {
   }
   if (st.phase === 'move') {
     await sleep(350);
+    if (G !== g) return;
     const ti = L.aiChooseMove(st, st.turn, st.dice);
     const pi = st.turn, from = st.players[pi].tokens[ti];
     const events = L.performMove(st, ti);
     const to = st.players[pi].tokens[ti];
     await animateMove(pi, ti, from, to);
+    if (G !== g) return;
     animating = false;
     afterAction(events);
   }
@@ -1075,6 +1100,7 @@ $('btnStartLocal').addEventListener('click', () => {
 });
 
 function startLocalGame(mode, defs) {
+  animating = false; // a fresh game never inherits a stuck animation lock
   G = { state: L.createGame(defs), mode, mySeat: 0, awarded: false, setupDefs: defs };
   if (mode === 'cpu') G.mySeat = defs.findIndex(d => d.type === 'human');
   displayOverride = {};
@@ -1235,7 +1261,11 @@ async function onlineWriteState(kind) {
     const patch = { game: G.state, updatedAt: Date.now() };
     if (kind === 'roll') patch.diceShown = G.state.dice;
     if (kind === 'over') patch.status = 'done';
-    await roomRef.update(patch);
+    /* Firestore update() can pend for a very long time on a flaky
+       mobile connection; never let it hold the game's `animating`
+       lock (the write still lands in the background and the next
+       snapshot resyncs everyone). */
+    await Promise.race([roomRef.update(patch), sleep(2500)]);
   } catch (e) { /* next snapshot resyncs */ }
 }
 async function leaveOnlineRoom() {
