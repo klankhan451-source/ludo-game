@@ -81,9 +81,10 @@
   #turnBanner{text-align:center;font-family:"Fredoka",sans-serif;font-weight:600;font-size:19px;
     padding:9px 10px;border-radius:14px;background:#fff;border:2px solid var(--line);
     box-shadow:0 4px 0 #D8D2C2;margin-bottom:10px;min-height:46px;}
-  #boardWrap{position:relative;background:#fff;border:2px solid var(--line);border-radius:18px;
-    box-shadow:0 8px 20px rgba(60,50,20,.08);padding:8px;}
-  #board{width:100%;height:auto;display:block;}
+  #boardWrap{position:relative;background:linear-gradient(160deg,#FFFFFF,#FBF7EA);border:2px solid #E3DCC6;border-radius:22px;
+    box-shadow:0 16px 34px rgba(60,50,20,.18),0 4px 0 #D8D2C2, inset 0 1px 0 #fff;padding:10px;}
+  #board{width:100%;height:auto;display:block;border-radius:10px;
+    box-shadow:0 2px 10px rgba(40,45,60,.14);}
   .token{cursor:pointer;}
   .token .halo{opacity:0;}
   .token.movable .halo{opacity:1;animation:pulse 0.9s ease-in-out infinite;}
@@ -100,12 +101,32 @@
   .pcard.active{border-color:var(--ink);box-shadow:0 0 0 3px rgba(36,43,53,.12),0 4px 0 #D8D2C2;}
   .pcard.done{opacity:.65;}
   #controls{display:flex;align-items:center;gap:12px;margin-top:12px;}
-  #diceBox{width:64px;height:64px;flex:none;background:#fff;border:2px solid var(--line);border-radius:16px;
-    box-shadow:0 5px 0 #D8D2C2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-    padding:9px;gap:2px;}
-  #diceBox .pip{width:11px;height:11px;border-radius:50%;background:var(--ink);justify-self:center;align-self:center;visibility:hidden;}
-  #diceBox .pip.on{visibility:visible;}
-  #diceBox.rolling{animation:shake .45s ease-in-out;}
+  /* dice tray — the dice lives in a tray that follows the current
+     player (renderGame moves it into the active player's card),
+     framed and glowing in that player's colour. */
+  #diceBox{width:62px;height:62px;flex:none;border-radius:15px;cursor:pointer;
+    background:radial-gradient(120% 120% at 30% 25%, #FFFFFF 0%, #EEF1F6 70%, #E2E7EF 100%);
+    border:3px solid #C9CFD8;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 12px rgba(30,30,60,.16);transition:border-color .25s;}
+  #diceBox.canRoll{animation:trayPulse 1s ease-in-out infinite;}
+  @keyframes trayPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
+  #diceBox.rolling{animation:shake .5s ease-in-out;}
+  #diceBox.landed{animation:landBounce .32s ease-out;}
+  @keyframes landBounce{0%{transform:scale(1);}40%{transform:scale(1.14);}70%{transform:scale(.96);}100%{transform:scale(1);}}
+  .diceScene{width:52px;height:52px;perspective:320px;pointer-events:none;}
+  .diceCube{width:52px;height:52px;position:relative;transform-style:preserve-3d;transition:transform .16s ease;}
+  .diceFace{position:absolute;inset:0;border-radius:11px;backface-visibility:hidden;
+    background:linear-gradient(145deg,#FFFFFF 0%,#F2F5F9 55%,#DCE2EC 100%);
+    border:1.5px solid #B9C2D0;
+    box-shadow:inset 0 2px 5px rgba(255,255,255,.95), inset 0 -7px 11px rgba(110,125,155,.20);
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;gap:1px;}
+  .diceFace .pip{width:10px;height:10px;border-radius:50%;justify-self:center;align-self:center;visibility:hidden;
+    background:radial-gradient(circle at 35% 30%, #4A5568, #131A26 75%);
+    box-shadow:inset 0 -1px 2px rgba(0,0,0,.5), 0 1px 1px rgba(255,255,255,.7);}
+  .diceFace .pip.on,.diceFace .pip.lit{visibility:visible;}
+  .diceFace[data-v="1"] .pip.on,.diceFace[data-v="1"] .pip.lit{transform:scale(1.5);}
+  .diceSlot{display:flex;align-items:center;justify-content:center;}
+  .diceSlot:not(:empty){margin-left:6px;}
   @keyframes shake{0%,100%{transform:rotate(0);}25%{transform:rotate(-9deg) scale(1.06);}55%{transform:rotate(8deg);}80%{transform:rotate(-5deg) scale(1.03);}}
   #rollBtn{flex:1;}
   #msgLine{text-align:center;color:var(--muted);font-weight:800;min-height:22px;margin-top:8px;font-size:15px;}
@@ -396,48 +417,98 @@ function svgEl(tag, attrs) {
   return el;
 }
 function cellCenter(rc) { return [rc[1] * CELL + 20, rc[0] * CELL + 20]; }
+/* Lighten (amt > 0) or darken (amt < 0) a #RRGGBB colour, amt in %. */
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (amt >= 0) { const t = amt / 100; r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t; }
+  else { const t = 1 + amt / 100; r *= t; g *= t; b *= t; }
+  return '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+}
+/* Points string for a 5-point star centred at (cx, cy). */
+function starPoints(cx, cy, ro, ri) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? ro : ri;
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
+  }
+  return pts.join(' ');
+}
 
 function buildBoard() {
   const svg = $('board');
   svg.innerHTML = '';
-  // Yards
+  /* Gradients: soft vertical sheen for the yards, glossy radial
+     highlight for the pawn tokens (light top-left → colour → deep edge). */
+  const defs = svgEl('defs', {});
+  for (const color of L.COLORS) {
+    const yg = svgEl('linearGradient', { id:'yard-' + color, x1:'0', y1:'0', x2:'0', y2:'1' });
+    yg.appendChild(svgEl('stop', { offset:'0%', 'stop-color': shade(COLOR_HEX[color], 26) }));
+    yg.appendChild(svgEl('stop', { offset:'100%', 'stop-color': shade(COLOR_HEX[color], -14) }));
+    defs.appendChild(yg);
+    const tg = svgEl('radialGradient', { id:'tok-' + color, cx:'35%', cy:'26%', r:'88%' });
+    tg.appendChild(svgEl('stop', { offset:'0%', 'stop-color': shade(COLOR_HEX[color], 58) }));
+    tg.appendChild(svgEl('stop', { offset:'52%', 'stop-color': COLOR_HEX[color] }));
+    tg.appendChild(svgEl('stop', { offset:'100%', 'stop-color': shade(COLOR_HEX[color], -32) }));
+    defs.appendChild(tg);
+  }
+  svg.appendChild(defs);
+  // Yards: rich colour quadrant, white inner panel resting in a soft
+  // shadow, and four white resting circles ringed in the player colour.
   for (const color of L.COLORS) {
     const [ox, oy] = YARDS[color];
-    svg.appendChild(svgEl('rect', { x:ox, y:oy, width:240, height:240, fill:COLOR_HEX[color] }));
-    svg.appendChild(svgEl('rect', { x:ox+42, y:oy+42, width:156, height:156, rx:18, fill:'#fff' }));
+    svg.appendChild(svgEl('rect', { x:ox, y:oy, width:240, height:240, fill:'url(#yard-' + color + ')' }));
+    svg.appendChild(svgEl('rect', { x:ox+44, y:oy+47, width:156, height:156, rx:20, fill:'rgba(30,20,10,0.20)' }));
+    svg.appendChild(svgEl('rect', { x:ox+42, y:oy+42, width:156, height:156, rx:20, fill:'#FFFFFF',
+      stroke:'rgba(30,30,60,0.10)', 'stroke-width':1 }));
     for (const [bx, by] of BASE_SPOTS) {
-      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:27, fill:'#fff',
-        stroke:COLOR_HEX[color], 'stroke-width':5 }));
+      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:27.5, fill:COLOR_HEX[color] }));
+      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:21.5, fill:'#FFFFFF',
+        stroke:'rgba(30,30,60,0.08)', 'stroke-width':1 }));
     }
   }
-  // Main track cells
+  // Main track cells: clean white cells, start cells in player colour,
+  // safe cells marked with a crisp star in the classic positions.
   L.TRACK.forEach((rc, idx) => {
     const x = rc[1] * CELL, y = rc[0] * CELL;
     let fill = '#FFFFFF';
     for (const color of L.COLORS) if (L.STARTS[color] === idx) fill = COLOR_HEX[color];
     svg.appendChild(svgEl('rect', { x, y, width:CELL, height:CELL, fill, stroke:'#C9CFD8', 'stroke-width':1 }));
     if (L.isSafeTrack(idx)) {
-      const t = svgEl('text', { x:x+20, y:y+27, 'text-anchor':'middle', 'font-size':19,
-        fill: fill === '#FFFFFF' ? '#9AA3AF' : '#FFFFFF' });
-      t.textContent = '★';
-      svg.appendChild(t);
+      svg.appendChild(svgEl('polygon', { points: starPoints(x + 20, y + 20, 11, 4.6),
+        fill: fill === '#FFFFFF' ? '#8A93A3' : '#FFFFFF' }));
     }
   });
-  // Home columns
+  // Home columns: solid player colour, with a white arrow on the entry
+  // cell pointing toward home (direction derived from the column itself).
   for (const color of L.COLORS) {
-    L.HOME_COLS[color].forEach((rc, i) => {
+    const hc = L.HOME_COLS[color];
+    const dr = Math.sign(hc[1][0] - hc[0][0]), dc = Math.sign(hc[1][1] - hc[0][1]);
+    hc.forEach((rc, i) => {
       svg.appendChild(svgEl('rect', { x:rc[1]*CELL, y:rc[0]*CELL, width:CELL, height:CELL,
-        fill: i === 4 ? COLOR_HEX[color] : COLOR_LIGHT[color], stroke:'#C9CFD8', 'stroke-width':1 }));
+        fill: COLOR_HEX[color], stroke:'rgba(255,255,255,0.55)', 'stroke-width':1.2 }));
+      if (i === 0) {
+        const [cx, cy] = cellCenter(rc);
+        const tip = [cx + dc * 9.5, cy + dr * 9.5];
+        const bx = cx - dc * 6, by = cy - dr * 6;
+        const c1 = [bx - dr * 8, by + dc * 8], c2 = [bx + dr * 8, by - dc * 8];
+        svg.appendChild(svgEl('polygon', {
+          points: tip.join(',') + ' ' + c1.join(',') + ' ' + c2.join(','),
+          fill:'#FFFFFF', opacity:0.95 }));
+      }
     });
   }
-  // Centre home triangles
+  // Centre finish: four clean coloured triangles meeting at the middle,
+  // with a small bright hub where they meet.
   const tri = {
     red:'240,240 240,360 300,300', green:'240,240 360,240 300,300',
     yellow:'360,240 360,360 300,300', blue:'240,360 360,360 300,300'
   };
   for (const color of L.COLORS) {
-    svg.appendChild(svgEl('polygon', { points: tri[color], fill:COLOR_HEX[color], stroke:'#fff', 'stroke-width':2 }));
+    svg.appendChild(svgEl('polygon', { points: tri[color], fill:COLOR_HEX[color], stroke:'#fff', 'stroke-width':2.5 }));
   }
+  svg.appendChild(svgEl('circle', { cx:300, cy:300, r:7, fill:'#FFFFFF', stroke:'rgba(30,30,60,0.12)', 'stroke-width':1 }));
   const layer = svgEl('g', { id:'tokenLayer' });
   svg.appendChild(layer);
 }
@@ -455,6 +526,11 @@ function tokenXY(player, pos, ti) {
   const off = [[-13,-13],[13,-13],[-13,13],[13,13]][ti];
   return [c[0] + off[0], c[1] + off[1]];
 }
+
+/* Pawn silhouette (unit size: ~30 tall, ~25 wide, origin at centre):
+   neck flares out through the body to a wide rounded base. */
+const PAWN_BODY = 'M -4.2,-4.5 C -4.8,0.5 -7,3.8 -9.4,6.9 C -11.4,9.5 -12.4,12 -12.6,14.4 ' +
+  'C -8,16.2 8,16.2 12.6,14.4 C 12.4,12 11.4,9.5 9.4,6.9 C 7,3.8 4.8,0.5 4.2,-4.5 Z';
 
 /* displayOverride: { "pi:ti": pos } — used while animating a move. */
 let displayOverride = {};
@@ -479,11 +555,23 @@ function renderTokens(state, movable) {
         x += off[0]; y += off[1]; r = 11;
       }
       if (item.disp === 56) r = 9;
+      /* Pawn-style piece, drawn around its origin (the exact cell
+         centre) at unit size for r = 15 and scaled to fit: glossy
+         gradient body, round head, collar, flared base, soft shadow. */
+      const hex = COLOR_HEX[p.color];
       const g = svgEl('g', { 'class':'token' + (movable && movable.pi === item.pi && movable.list.includes(item.ti) ? ' movable' : ''),
-        'data-pi': item.pi, 'data-ti': item.ti });
-      g.appendChild(svgEl('circle', { 'class':'halo', cx:x, cy:y, r:r + 6, fill:'none', stroke:'#FFD34D', 'stroke-width':3 }));
-      g.appendChild(svgEl('circle', { cx:x, cy:y, r, fill:COLOR_HEX[p.color], stroke:'#fff', 'stroke-width':3 }));
-      g.appendChild(svgEl('circle', { cx:x, cy:y, r:r * 0.45, fill:'#fff', opacity:0.9 }));
+        'data-pi': item.pi, 'data-ti': item.ti,
+        transform: 'translate(' + x + ' ' + y + ') scale(' + (r / 15) + ')' });
+      g.appendChild(svgEl('ellipse', { cx:0, cy:14.8, rx:12.5, ry:3.8, fill:'rgba(23,25,45,0.30)' }));
+      g.appendChild(svgEl('circle', { 'class':'halo', cx:0, cy:-0.5, r:20.5, fill:'none', stroke:'#FFD34D', 'stroke-width':3 }));
+      g.appendChild(svgEl('path', { d: PAWN_BODY, fill:'url(#tok-' + p.color + ')',
+        stroke:'rgba(255,255,255,0.9)', 'stroke-width':1.1 }));
+      g.appendChild(svgEl('ellipse', { cx:0, cy:13.6, rx:12.3, ry:2.9, fill: shade(hex, -40), opacity:0.5 }));
+      g.appendChild(svgEl('ellipse', { cx:0, cy:-3.6, rx:6.6, ry:2.5, fill: shade(hex, -28), opacity:0.85 }));
+      g.appendChild(svgEl('circle', { cx:0, cy:-9.6, r:5.7, fill:'url(#tok-' + p.color + ')',
+        stroke:'rgba(255,255,255,0.9)', 'stroke-width':1 }));
+      g.appendChild(svgEl('ellipse', { cx:-2.1, cy:-11.6, rx:1.9, ry:1.25, fill:'#FFFFFF', opacity:0.8,
+        transform:'rotate(-24 -2.1 -11.6)' }));
       g.addEventListener('click', () => onTokenTap(item.pi, item.ti));
       layer.appendChild(g);
     });
@@ -497,22 +585,59 @@ let animating = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const DICE_PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+/* 3D cube dice: six faces (opposite faces sum to 7, like a real die),
+   each face carrying its own 3x3 pip grid. The face turned toward the
+   viewer marks its pips with .on (every face's pips stay .lit so the
+   visible sides of the tilted cube never look blank). Presentation
+   only — the rolled value always comes from LudoLogic. */
+const DICE_FACES = [
+  { v:1, t:'rotateY(0deg) translateZ(26px)' },
+  { v:6, t:'rotateY(180deg) translateZ(26px)' },
+  { v:2, t:'rotateY(90deg) translateZ(26px)' },
+  { v:5, t:'rotateY(-90deg) translateZ(26px)' },
+  { v:3, t:'rotateX(90deg) translateZ(26px)' },
+  { v:4, t:'rotateX(-90deg) translateZ(26px)' }
+];
+const DICE_ROT = {
+  1:'rotateX(-13deg) rotateY(-16deg)', 2:'rotateX(-13deg) rotateY(-106deg)',
+  3:'rotateX(-103deg) rotateY(-16deg)', 4:'rotateX(77deg) rotateY(-16deg)',
+  5:'rotateX(-13deg) rotateY(74deg)', 6:'rotateX(-13deg) rotateY(164deg)'
+};
 (function buildDice() {
   const box = $('diceBox');
-  for (let i = 0; i < 9; i++) { const d = document.createElement('div'); d.className = 'pip'; box.appendChild(d); }
+  box.innerHTML = '';
+  const scene = document.createElement('div'); scene.className = 'diceScene';
+  const cube = document.createElement('div'); cube.className = 'diceCube'; cube.id = 'diceCube';
+  DICE_FACES.forEach(fd => {
+    const f = document.createElement('div');
+    f.className = 'diceFace'; f.dataset.v = fd.v; f.style.transform = fd.t;
+    for (let i = 0; i < 9; i++) { const p = document.createElement('div'); p.className = 'pip'; f.appendChild(p); }
+    cube.appendChild(f);
+  });
+  scene.appendChild(cube); box.appendChild(scene);
   showDice(6);
 })();
 function showDice(v) {
-  const pips = $('diceBox').children;
-  for (let i = 0; i < 9; i++) pips[i].classList.toggle('on', DICE_PIPS[v].includes(i));
+  const cube = $('diceCube');
+  if (cube) cube.style.transform = DICE_ROT[v];
+  document.querySelectorAll('#diceBox .diceFace').forEach(f => {
+    const fv = +f.dataset.v, pips = f.children;
+    for (let i = 0; i < 9; i++) {
+      pips[i].classList.toggle('lit', DICE_PIPS[fv].includes(i));
+      pips[i].classList.toggle('on', fv === v && DICE_PIPS[v].includes(i));
+    }
+  });
 }
 async function animateDice(finalValue) {
   const box = $('diceBox');
-  box.classList.remove('rolling'); void box.offsetWidth; box.classList.add('rolling');
+  box.classList.remove('rolling', 'landed'); void box.offsetWidth; box.classList.add('rolling');
   SFX.dice();
   const t0 = Date.now();
-  while (Date.now() - t0 < 420) { showDice(1 + Math.floor(Math.random() * 6)); await sleep(65); }
+  while (Date.now() - t0 < 500) { showDice(1 + Math.floor(Math.random() * 6)); await sleep(75); }
+  box.classList.remove('rolling');
   showDice(finalValue);
+  box.classList.add('landed');
+  setTimeout(() => box.classList.remove('landed'), 340);
   if (finalValue === 6) SFX.six();
 }
 
@@ -530,17 +655,31 @@ function renderGame() {
   const movable = (st.phase === 'move' && isMyTurnLocal())
     ? { pi: st.turn, list: L.legalMoves(st, st.turn, st.dice) } : null;
   renderTokens(st, movable);
-  // player cards
+  // player cards — the dice tray sits in the current player's card,
+  // framed and glowing in their colour, and moves with the turn.
+  // (Rescue the dice element first: it may live inside a card from the
+  // previous render, and wiping the row would destroy it.)
+  const diceEl = $('diceBox');
   const row = $('playersRow'); row.innerHTML = '';
+  let activeDiceSlot = null;
   st.players.forEach((p, pi) => {
     const fin = p.tokens.filter(t => t === 56).length;
     const div = document.createElement('div');
     div.className = 'pcard' + (pi === st.turn && st.phase !== 'over' ? ' active' : '') + (p.rank ? ' done' : '');
     div.innerHTML = '<span class="pdot" style="background:' + COLOR_HEX[p.color] + '"></span>' +
       '<span>' + escapeHtml(p.name) + (p.type === 'ai' ? ' 🤖' : '') + '</span>' +
-      '<span class="pfin">' + (p.rank ? '🏆 #' + p.rank : '🏠 ' + fin + '/4') + '</span>';
+      '<span class="pfin">' + (p.rank ? '🏆 #' + p.rank : '🏠 ' + fin + '/4') + '</span>' +
+      '<span class="diceSlot"></span>';
+    if (pi === st.turn) activeDiceSlot = div.querySelector('.diceSlot');
     row.appendChild(div);
   });
+  if (diceEl && activeDiceSlot) {
+    activeDiceSlot.appendChild(diceEl);
+    const turnHex = COLOR_HEX[currentPlayer().color];
+    diceEl.style.borderColor = turnHex;
+    diceEl.style.boxShadow = '0 0 0 3px ' + turnHex + '40, 0 0 16px ' + turnHex + '59, 0 6px 12px rgba(30,30,60,.18)';
+    diceEl.classList.toggle('canRoll', st.phase === 'roll' && isMyTurnLocal() && !animating);
+  }
   // banner + roll button
   const cp = currentPlayer();
   const banner = $('turnBanner');
@@ -644,6 +783,7 @@ async function driveAI() {
 }
 
 $('rollBtn').addEventListener('click', doRoll);
+$('diceBox').addEventListener('click', doRoll);
 
 /* ================= game over: podium + coins ================= */
 const RANK_GAIN = { 1:50, 2:20, 3:10, 4:0 };
@@ -1004,21 +1144,37 @@ $('btnJoinRoom').addEventListener('click', async () => {
   if (!fbReady) { onlineUnavailable(); return; }
   const code = ($('joinCodeInput').value || '').trim().toUpperCase();
   if (code.length !== 6) { $('onlineStatus').textContent = 'Enter the 6-letter room code.'; return; }
+  const ref = fbDb.collection('ludoRooms').doc(code);
+  let data;
   try {
-    const ref = fbDb.collection('ludoRooms').doc(code);
     const snap = await ref.get();
     if (!snap.exists) { $('onlineStatus').textContent = 'Room not found — check the code.'; return; }
-    const data = snap.data();
-    if (data.status !== 'lobby') { $('onlineStatus').textContent = 'That game has already started.'; return; }
-    if (!data.players.some(p => p.id === myId)) {
-      if (data.players.length >= 4) { $('onlineStatus').textContent = 'That room is full.'; return; }
-      const color = ['red', 'green', 'yellow', 'blue'][data.players.length];
-      data.players.push({ id: myId, name: myName, color });
-      await ref.update({ players: data.players, updatedAt: Date.now() });
-    }
-    roomRef = ref; roomCode = code; isHost = data.hostId === myId; seenReactions = new Set();
-    roomUnsub = roomRef.onSnapshot(handleRoomSnapshot);
-  } catch (e) { onlineUnavailable(); }
+    data = snap.data();
+  } catch (e) {
+    console.error('Join room: could not read room ' + code + ':', e);
+    $('onlineStatus').textContent = 'Could not join room — ' + ((e && e.message) || e);
+    return;
+  }
+  if (data.status !== 'lobby') { $('onlineStatus').textContent = 'That game has already started.'; return; }
+  if (data.players.some(p => p.id === myId)) {
+    /* Same guest identity (localStorage per device) is already seated —
+       e.g. a second tab in the same browser. Say so instead of silently
+       "joining" as a phantom extra player. */
+    $('onlineStatus').textContent = "You're already in this room";
+    return;
+  }
+  if (data.players.length >= 4) { $('onlineStatus').textContent = 'That room is full.'; return; }
+  const color = ['red', 'green', 'yellow', 'blue'][data.players.length];
+  data.players.push({ id: myId, name: myName, color });
+  try {
+    await ref.update({ players: data.players, updatedAt: Date.now() });
+  } catch (e) {
+    console.error('Join room: could not write player into room ' + code + ':', e);
+    $('onlineStatus').textContent = 'Could not join room — ' + ((e && e.message) || e);
+    return;
+  }
+  roomRef = ref; roomCode = code; isHost = data.hostId === myId; seenReactions = new Set();
+  roomUnsub = roomRef.onSnapshot(handleRoomSnapshot);
 });
 $('btnStartOnline').addEventListener('click', async () => {
   SFX.click();
