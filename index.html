@@ -12,8 +12,8 @@
     --bg:#F7F5EF; --ink:#242B35; --muted:#66707E;
     --card:#FFFFFF; --line:#E7E2D6;
     --gold:#F59E0B; --gold-lip:#B45309; --coral:#F43F5E; --coral-lip:#BE123C;
-    --green:#22C55E; --green-lip:#15803D; --blue:#3B82F6; --blue-lip:#1D4ED8;
-    --red:#EF4444; --yellow:#F5A80B;
+    --green:#00A651; --green-lip:#00703A; --blue:#1B9BD8; --blue-lip:#0F6FA3;
+    --red:#E8232A; --yellow:#FFB800;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;color:var(--ink);
@@ -22,7 +22,7 @@
   body{background:var(--bg);}
   body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
     background:
-      radial-gradient(120% 60% at 85% -10%, rgba(59,130,246,.10), rgba(59,130,246,0) 60%),
+      radial-gradient(120% 60% at 85% -10%, rgba(27,155,216,.10), rgba(27,155,216,0) 60%),
       radial-gradient(110% 55% at -10% 30%, rgba(244,63,94,.07), rgba(244,63,94,0) 60%),
       radial-gradient(130% 70% at 110% 105%, rgba(245,158,11,.10), rgba(245,158,11,0) 55%),
       linear-gradient(165deg,#FBF9F3 0%, #F7F5EF 55%, #F3EFE3 100%);}
@@ -40,9 +40,9 @@
   .btn:active{transform:translateY(4px);}
   .btn-coral{background:linear-gradient(180deg,#FB5C77,#F43F5E);box-shadow:0 5px 0 var(--coral-lip),0 10px 18px rgba(244,63,94,.25);}
   .btn-coral:active{box-shadow:0 1px 0 var(--coral-lip);}
-  .btn-blue{background:linear-gradient(180deg,#5B9BFF,#3B82F6);box-shadow:0 5px 0 var(--blue-lip),0 10px 18px rgba(59,130,246,.25);}
+  .btn-blue{background:linear-gradient(180deg,#4FC3F7,#1B9BD8);box-shadow:0 5px 0 var(--blue-lip),0 10px 18px rgba(27,155,216,.25);}
   .btn-blue:active{box-shadow:0 1px 0 var(--blue-lip);}
-  .btn-green{background:linear-gradient(180deg,#3ED97A,#22C55E);box-shadow:0 5px 0 var(--green-lip),0 10px 18px rgba(34,197,94,.25);}
+  .btn-green{background:linear-gradient(180deg,#2BD97B,#00A651);box-shadow:0 5px 0 var(--green-lip),0 10px 18px rgba(0,166,81,.25);}
   .btn-green:active{box-shadow:0 1px 0 var(--green-lip);}
   .btn-gold{background:linear-gradient(180deg,#FFB92E,#F59E0B);box-shadow:0 5px 0 var(--gold-lip),0 10px 18px rgba(245,158,11,.25);}
   .btn-gold:active{box-shadow:0 1px 0 var(--gold-lip);}
@@ -81,10 +81,15 @@
   #turnBanner{text-align:center;font-family:"Fredoka",sans-serif;font-weight:600;font-size:19px;
     padding:9px 10px;border-radius:14px;background:#fff;border:2px solid var(--line);
     box-shadow:0 4px 0 #D8D2C2;margin-bottom:10px;min-height:46px;}
-  #boardWrap{position:relative;background:linear-gradient(160deg,#FFFFFF,#FBF7EA);border:2px solid #E3DCC6;border-radius:22px;
-    box-shadow:0 16px 34px rgba(60,50,20,.18),0 4px 0 #D8D2C2, inset 0 1px 0 #fff;padding:10px;}
-  #board{width:100%;height:auto;display:block;border-radius:10px;
-    box-shadow:0 2px 10px rgba(40,45,60,.14);}
+  /* The board sits as a slab on a deep-indigo table: strong frame,
+     hard offset shadow, so the board pops off the cream page like
+     the classic app instead of blending into it. */
+  #boardWrap{position:relative;background:linear-gradient(155deg,#33356E 0%,#232452 55%,#191A3C 100%);
+    border:2px solid #101126;border-radius:24px;
+    box-shadow:0 10px 0 #101126,0 26px 44px rgba(13,14,38,.45), inset 0 1px 0 rgba(255,255,255,.16);
+    padding:18px;}
+  #board{width:100%;height:auto;display:block;border-radius:8px;background:#fff;
+    box-shadow:0 0 0 3px #101126,0 4px 14px rgba(0,0,0,.35);}
   .token{cursor:pointer;}
   .token .halo{opacity:0;}
   .token.movable .halo{opacity:1;animation:pulse 0.9s ease-in-out infinite;}
@@ -100,36 +105,34 @@
   .pcard .pfin{margin-left:auto;color:var(--muted);font-size:12px;font-weight:800;}
   .pcard.active{border-color:var(--ink);box-shadow:0 0 0 3px rgba(36,43,53,.12),0 4px 0 #D8D2C2;}
   .pcard.done{opacity:.65;}
-  #controls{display:flex;align-items:center;gap:12px;margin-top:12px;}
-  /* dice tray — the dice lives in a tray that follows the current
-     player (renderGame moves it into the active player's card),
-     framed and glowing in that player's colour. */
-  #diceBox{width:62px;height:62px;flex:none;border-radius:15px;cursor:pointer;
+  /* Dice tray — the dice lives ON the board, at the current player's
+     court (renderGame moves it corner to corner as the turn passes),
+     framed and glowing in that player's colour. There is no roll
+     button: tapping the dice itself is the only way to roll. */
+  #diceBox{position:absolute;top:4px;left:4px;width:54px;height:54px;z-index:6;border-radius:14px;cursor:pointer;
     background:radial-gradient(120% 120% at 30% 25%, #FFFFFF 0%, #EEF1F6 70%, #E2E7EF 100%);
     border:3px solid #C9CFD8;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 6px 12px rgba(30,30,60,.16);transition:border-color .25s;}
-  #diceBox.canRoll{animation:trayPulse 1s ease-in-out infinite;}
+    box-shadow:0 6px 12px rgba(10,10,30,.35);transition:top .35s ease,left .35s ease,border-color .25s;}
+  #diceBox.canRoll{animation:trayPulse 1s ease-in-out infinite;cursor:pointer;}
+  #diceBox.noTap{cursor:default;}
   @keyframes trayPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.08);}}
   #diceBox.rolling{animation:shake .5s ease-in-out;}
   #diceBox.landed{animation:landBounce .32s ease-out;}
   @keyframes landBounce{0%{transform:scale(1);}40%{transform:scale(1.14);}70%{transform:scale(.96);}100%{transform:scale(1);}}
-  .diceScene{width:52px;height:52px;perspective:320px;pointer-events:none;}
-  .diceCube{width:52px;height:52px;position:relative;transform-style:preserve-3d;transition:transform .16s ease;}
-  .diceFace{position:absolute;inset:0;border-radius:11px;backface-visibility:hidden;
+  .diceScene{width:44px;height:44px;perspective:300px;pointer-events:none;}
+  .diceCube{width:44px;height:44px;position:relative;transform-style:preserve-3d;transition:transform .16s ease;}
+  .diceFace{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;
     background:linear-gradient(145deg,#FFFFFF 0%,#F2F5F9 55%,#DCE2EC 100%);
     border:1.5px solid #B9C2D0;
     box-shadow:inset 0 2px 5px rgba(255,255,255,.95), inset 0 -7px 11px rgba(110,125,155,.20);
-    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;gap:1px;}
-  .diceFace .pip{width:10px;height:10px;border-radius:50%;justify-self:center;align-self:center;visibility:hidden;
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:6px;gap:1px;}
+  .diceFace .pip{width:9px;height:9px;border-radius:50%;justify-self:center;align-self:center;visibility:hidden;
     background:radial-gradient(circle at 35% 30%, #4A5568, #131A26 75%);
     box-shadow:inset 0 -1px 2px rgba(0,0,0,.5), 0 1px 1px rgba(255,255,255,.7);}
   .diceFace .pip.on,.diceFace .pip.lit{visibility:visible;}
   .diceFace[data-v="1"] .pip.on,.diceFace[data-v="1"] .pip.lit{transform:scale(1.5);}
-  .diceSlot{display:flex;align-items:center;justify-content:center;}
-  .diceSlot:not(:empty){margin-left:6px;}
   @keyframes shake{0%,100%{transform:rotate(0);}25%{transform:rotate(-9deg) scale(1.06);}55%{transform:rotate(8deg);}80%{transform:rotate(-5deg) scale(1.03);}}
-  #rollBtn{flex:1;}
-  #msgLine{text-align:center;color:var(--muted);font-weight:800;min-height:22px;margin-top:8px;font-size:15px;}
+  #msgLine{text-align:center;color:var(--muted);font-weight:800;min-height:22px;margin-top:14px;font-size:15px;}
   #reactBar{display:none;gap:8px;justify-content:center;margin-top:8px;}
   #reactBar button{font-size:24px;background:#fff;border:2px solid var(--line);border-radius:12px;
     width:52px;height:44px;box-shadow:0 4px 0 #D8D2C2;}
@@ -201,12 +204,9 @@
     <div id="turnBanner">Let’s play!</div>
     <div id="boardWrap">
       <svg id="board" viewBox="0 0 600 600" aria-label="Ludo board"></svg>
+      <div id="diceBox" title="Tap to roll"></div>
     </div>
     <div id="playersRow"></div>
-    <div id="controls">
-      <div id="diceBox"></div>
-      <button class="btn btn-coral" id="rollBtn">🎲 Roll Dice</button>
-    </div>
     <div id="msgLine"></div>
     <div id="reactBar">
       <button data-emoji="👍">👍</button><button data-emoji="😂">😂</button>
@@ -286,8 +286,9 @@
   <div class="sheet">
     <h2>❓ How to Play</h2>
     <p>🎯 <b>Goal:</b> race all 4 of your tokens around the board and home first.</p>
-    <p>🎲 Roll a <b>6</b> to bring a token out of your base. Rolling a 6 also gives you an extra turn —
-       but three 6s in a row and your turn is forfeited!</p>
+    <p>🎲 <b>Tap the dice</b> at your court to roll — there is no roll button. The dice sits at the court of
+       the player whose turn it is. Roll a <b>6</b> to bring a token out of your base. Rolling a 6 also gives
+       you an extra turn — but three 6s in a row and your turn is forfeited!</p>
     <p>⚔️ Land on an opponent’s token to send it back to base. Tokens on <b>★ star cells</b> and start cells are safe.</p>
     <p>🏠 Near the end, race up your coloured home column. You need an <b>exact roll</b> to bring a token home.</p>
     <p>🪙 <b>Coins</b> are points you earn by finishing well: 🥇 +50 · 🥈 +20 · 🥉 +10, plus +10 for your first game of the day.
@@ -319,9 +320,12 @@
 const L = window.LudoLogic;
 const $ = id => document.getElementById(id);
 const CELL = 40, SVGNS = 'http://www.w3.org/2000/svg';
-const COLOR_HEX = { red:'#EF4444', green:'#22C55E', yellow:'#F5A80B', blue:'#3B82F6' };
-const COLOR_DARK = { red:'#B91C1C', green:'#15803D', yellow:'#B45309', blue:'#1D4ED8' };
-const COLOR_LIGHT = { red:'#FECACA', green:'#BBF7D0', yellow:'#FDE68A', blue:'#BFDBFE' };
+const COLOR_HEX = { red:'#E8232A', green:'#00A651', yellow:'#FFB800', blue:'#1B9BD8' };
+const COLOR_DARK = { red:'#A1121A', green:'#00703A', yellow:'#B97E00', blue:'#0F6FA3' };
+const COLOR_LIGHT = { red:'#FBD3D5', green:'#C2ECD6', yellow:'#FFEFC2', blue:'#CDEBF8' };
+/* Bold near-black outline used for every board cell (round-2 restyle:
+   each ঘর must read as unmistakably separate, like a printed board). */
+const CELL_LINE = '#191C2B';
 const COLOR_EMOJI = { red:'🔴', green:'🟢', yellow:'🟡', blue:'🔵' };
 // Colour sets by player count (2P = opposite corners).
 const COLOR_SETS = { 2:['red','yellow'], 3:['red','green','yellow'], 4:['red','green','yellow','blue'] };
@@ -435,18 +439,29 @@ function starPoints(cx, cy, ro, ri) {
   }
   return pts.join(' ');
 }
+/* Block-arrow polygon centred at (cx, cy) pointing along the travel
+   direction (dr, dc), given in board [row, col] terms. */
+function arrowPoints(cx, cy, dr, dc, len, shaftW, headW, headLen) {
+  const fx = dc, fy = dr, px = -dr, py = dc;
+  const L2 = len / 2, hb = L2 - headLen;
+  return [[-L2,-shaftW],[hb,-shaftW],[hb,-headW],[L2,0],[hb,headW],[hb,shaftW],[-L2,shaftW]]
+    .map(([u, v]) => (cx + u * fx + v * px).toFixed(1) + ',' + (cy + u * fy + v * py).toFixed(1))
+    .join(' ');
+}
+/* Travel direction (dr, dc) at a track index: toward the next cell. */
+function trackDir(idx) {
+  const a = L.TRACK[idx], b = L.TRACK[(idx + 1) % L.TRACK.length];
+  return [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
+}
 
 function buildBoard() {
   const svg = $('board');
   svg.innerHTML = '';
-  /* Gradients: soft vertical sheen for the yards, glossy radial
-     highlight for the pawn tokens (light top-left → colour → deep edge). */
+  /* Glossy radial highlight for the pawn tokens (light top-left →
+     colour → deep edge). The yards themselves are FLAT bold colour
+     now (round-2 restyle: no pastel sheen, nothing washed out). */
   const defs = svgEl('defs', {});
   for (const color of L.COLORS) {
-    const yg = svgEl('linearGradient', { id:'yard-' + color, x1:'0', y1:'0', x2:'0', y2:'1' });
-    yg.appendChild(svgEl('stop', { offset:'0%', 'stop-color': shade(COLOR_HEX[color], 26) }));
-    yg.appendChild(svgEl('stop', { offset:'100%', 'stop-color': shade(COLOR_HEX[color], -14) }));
-    defs.appendChild(yg);
     const tg = svgEl('radialGradient', { id:'tok-' + color, cx:'35%', cy:'26%', r:'88%' });
     tg.appendChild(svgEl('stop', { offset:'0%', 'stop-color': shade(COLOR_HEX[color], 58) }));
     tg.appendChild(svgEl('stop', { offset:'52%', 'stop-color': COLOR_HEX[color] }));
@@ -454,53 +469,78 @@ function buildBoard() {
     defs.appendChild(tg);
   }
   svg.appendChild(defs);
-  // Yards: rich colour quadrant, white inner panel resting in a soft
-  // shadow, and four white resting circles ringed in the player colour.
+  // Courts (কোট): one bold solid colour block filling each 6×6 corner,
+  // a crisp white panel with a THICK border in the player colour, and
+  // four chunky circles (white fill, thick player-colour ring) with a
+  // pawn seated in each. Whose court is whose must be readable from
+  // across the room, and an empty circle stays clearly visible.
   for (const color of L.COLORS) {
     const [ox, oy] = YARDS[color];
-    svg.appendChild(svgEl('rect', { x:ox, y:oy, width:240, height:240, fill:'url(#yard-' + color + ')' }));
-    svg.appendChild(svgEl('rect', { x:ox+44, y:oy+47, width:156, height:156, rx:20, fill:'rgba(30,20,10,0.20)' }));
-    svg.appendChild(svgEl('rect', { x:ox+42, y:oy+42, width:156, height:156, rx:20, fill:'#FFFFFF',
-      stroke:'rgba(30,30,60,0.10)', 'stroke-width':1 }));
+    svg.appendChild(svgEl('rect', { x:ox, y:oy, width:240, height:240, fill:COLOR_HEX[color],
+      stroke:CELL_LINE, 'stroke-width':2 }));
+    svg.appendChild(svgEl('rect', { x:ox+45, y:oy+49, width:156, height:156, rx:18, fill:'rgba(10,10,30,0.28)' }));
+    svg.appendChild(svgEl('rect', { x:ox+42, y:oy+42, width:156, height:156, rx:18, fill:'#FFFFFF',
+      stroke:COLOR_HEX[color], 'stroke-width':5 }));
     for (const [bx, by] of BASE_SPOTS) {
-      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:27.5, fill:COLOR_HEX[color] }));
-      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:21.5, fill:'#FFFFFF',
-        stroke:'rgba(30,30,60,0.08)', 'stroke-width':1 }));
+      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:28.5, fill:COLOR_HEX[color],
+        stroke:shade(COLOR_HEX[color], -38), 'stroke-width':1.5 }));
+      svg.appendChild(svgEl('circle', { cx:ox+bx, cy:oy+by, r:19.5, fill:'#FFFFFF',
+        stroke:'rgba(20,22,40,0.20)', 'stroke-width':1 }));
     }
   }
-  // Main track cells: clean white cells, start cells in player colour,
-  // safe cells marked with a crisp star in the classic positions.
+  // Main track: EVERY cell outlined in bold near-black, like the
+  // printed classic board, so each ঘর is unmistakably separate.
+  // Start cells carry their colour plus a bold white arrow in the
+  // travel direction; the cell right after a start carries a small
+  // dark direction arrow; safe cells get a big star centred on a
+  // soft light disc so they are identifiable at a glance.
+  const startOf = {}, afterStart = {};
+  for (const color of L.COLORS) {
+    startOf[L.STARTS[color]] = color;
+    afterStart[(L.STARTS[color] + 1) % L.TRACK.length] = color;
+  }
   L.TRACK.forEach((rc, idx) => {
-    const x = rc[1] * CELL, y = rc[0] * CELL;
-    let fill = '#FFFFFF';
-    for (const color of L.COLORS) if (L.STARTS[color] === idx) fill = COLOR_HEX[color];
-    svg.appendChild(svgEl('rect', { x, y, width:CELL, height:CELL, fill, stroke:'#C9CFD8', 'stroke-width':1 }));
-    if (L.isSafeTrack(idx)) {
-      svg.appendChild(svgEl('polygon', { points: starPoints(x + 20, y + 20, 11, 4.6),
-        fill: fill === '#FFFFFF' ? '#8A93A3' : '#FFFFFF' }));
+    const x = rc[1] * CELL, y = rc[0] * CELL, cx = x + 20, cy = y + 20;
+    const startColor = startOf[idx];
+    svg.appendChild(svgEl('rect', { x, y, width:CELL, height:CELL,
+      fill: startColor ? COLOR_HEX[startColor] : '#FFFFFF',
+      stroke: CELL_LINE, 'stroke-width': 2 }));
+    if (startColor) {
+      const [dr, dc] = trackDir(idx);
+      svg.appendChild(svgEl('polygon', { points: arrowPoints(cx, cy, dr, dc, 25, 4.6, 9.5, 10.5),
+        fill:'#FFFFFF', stroke:'rgba(20,22,40,0.25)', 'stroke-width':0.8 }));
+    } else if (L.isSafeTrack(idx)) {
+      svg.appendChild(svgEl('circle', { cx, cy, r:15.5, fill:'#E8ECF3',
+        stroke:'rgba(25,28,43,0.18)', 'stroke-width':1 }));
+      svg.appendChild(svgEl('polygon', { points: starPoints(cx, cy, 12.5, 5.2), fill:'#39415A' }));
+    } else if (afterStart[idx]) {
+      const [dr, dc] = trackDir(idx);
+      svg.appendChild(svgEl('polygon', { points: arrowPoints(cx, cy, dr, dc, 17, 3.2, 6.6, 7),
+        fill:'#2A2E3F', opacity:0.75 }));
     }
   });
-  // Home columns: solid player colour, with a white arrow on the entry
-  // cell pointing toward home (direction derived from the column itself).
+  // Home columns: solid player colour with the same bold cell
+  // outlines, and a bold white arrow on the entry cell pointing
+  // toward home (direction derived from the column itself).
   for (const color of L.COLORS) {
     const hc = L.HOME_COLS[color];
     const dr = Math.sign(hc[1][0] - hc[0][0]), dc = Math.sign(hc[1][1] - hc[0][1]);
     hc.forEach((rc, i) => {
       svg.appendChild(svgEl('rect', { x:rc[1]*CELL, y:rc[0]*CELL, width:CELL, height:CELL,
-        fill: COLOR_HEX[color], stroke:'rgba(255,255,255,0.55)', 'stroke-width':1.2 }));
+        fill: COLOR_HEX[color], stroke: CELL_LINE, 'stroke-width': 2 }));
       if (i === 0) {
         const [cx, cy] = cellCenter(rc);
-        const tip = [cx + dc * 9.5, cy + dr * 9.5];
-        const bx = cx - dc * 6, by = cy - dr * 6;
-        const c1 = [bx - dr * 8, by + dc * 8], c2 = [bx + dr * 8, by - dc * 8];
+        const tip = [cx + dc * 11, cy + dr * 11];
+        const bx = cx - dc * 6.5, by = cy - dr * 6.5;
+        const c1 = [bx - dr * 9.5, by + dc * 9.5], c2 = [bx + dr * 9.5, by - dc * 9.5];
         svg.appendChild(svgEl('polygon', {
           points: tip.join(',') + ' ' + c1.join(',') + ' ' + c2.join(','),
-          fill:'#FFFFFF', opacity:0.95 }));
+          fill:'#FFFFFF', opacity:0.98 }));
       }
     });
   }
-  // Centre finish: four clean coloured triangles meeting at the middle,
-  // with a small bright hub where they meet.
+  // Centre finish: four vivid coloured triangles meeting at the
+  // middle, with a small bright hub where they meet.
   const tri = {
     red:'240,240 240,360 300,300', green:'240,240 360,240 300,300',
     yellow:'360,240 360,360 300,300', blue:'240,360 360,360 300,300'
@@ -509,6 +549,9 @@ function buildBoard() {
     svg.appendChild(svgEl('polygon', { points: tri[color], fill:COLOR_HEX[color], stroke:'#fff', 'stroke-width':2.5 }));
   }
   svg.appendChild(svgEl('circle', { cx:300, cy:300, r:7, fill:'#FFFFFF', stroke:'rgba(30,30,60,0.12)', 'stroke-width':1 }));
+  // Crisp outer frame around the whole printed board.
+  svg.appendChild(svgEl('rect', { x:1.5, y:1.5, width:597, height:597, fill:'none',
+    stroke:CELL_LINE, 'stroke-width':3 }));
   const layer = svgEl('g', { id:'tokenLayer' });
   svg.appendChild(layer);
 }
@@ -591,13 +634,22 @@ const DICE_PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,
    visible sides of the tilted cube never look blank). Presentation
    only — the rolled value always comes from LudoLogic. */
 const DICE_FACES = [
-  { v:1, t:'rotateY(0deg) translateZ(26px)' },
-  { v:6, t:'rotateY(180deg) translateZ(26px)' },
-  { v:2, t:'rotateY(90deg) translateZ(26px)' },
-  { v:5, t:'rotateY(-90deg) translateZ(26px)' },
-  { v:3, t:'rotateX(90deg) translateZ(26px)' },
-  { v:4, t:'rotateX(-90deg) translateZ(26px)' }
+  { v:1, t:'rotateY(0deg) translateZ(22px)' },
+  { v:6, t:'rotateY(180deg) translateZ(22px)' },
+  { v:2, t:'rotateY(90deg) translateZ(22px)' },
+  { v:5, t:'rotateY(-90deg) translateZ(22px)' },
+  { v:3, t:'rotateX(90deg) translateZ(22px)' },
+  { v:4, t:'rotateX(-90deg) translateZ(22px)' }
 ];
+/* Where the dice tray sits on the board for each court colour:
+   [top, left] inside #boardWrap, at the yard's OUTER corner, so it
+   never covers the yard's pawn circles. (Tray is 54px + 4px inset.) */
+const DICE_CORNERS = {
+  red:    ['4px', '4px'],
+  green:  ['4px', 'calc(100% - 58px)'],
+  yellow: ['calc(100% - 58px)', 'calc(100% - 58px)'],
+  blue:   ['calc(100% - 58px)', '4px']
+};
 const DICE_ROT = {
   1:'rotateX(-13deg) rotateY(-16deg)', 2:'rotateX(-13deg) rotateY(-106deg)',
   3:'rotateX(-103deg) rotateY(-16deg)', 4:'rotateX(77deg) rotateY(-16deg)',
@@ -655,33 +707,36 @@ function renderGame() {
   const movable = (st.phase === 'move' && isMyTurnLocal())
     ? { pi: st.turn, list: L.legalMoves(st, st.turn, st.dice) } : null;
   renderTokens(st, movable);
-  // player cards — the dice tray sits in the current player's card,
-  // framed and glowing in their colour, and moves with the turn.
-  // (Rescue the dice element first: it may live inside a card from the
-  // previous render, and wiping the row would destroy it.)
-  const diceEl = $('diceBox');
+  // player cards
   const row = $('playersRow'); row.innerHTML = '';
-  let activeDiceSlot = null;
   st.players.forEach((p, pi) => {
     const fin = p.tokens.filter(t => t === 56).length;
     const div = document.createElement('div');
     div.className = 'pcard' + (pi === st.turn && st.phase !== 'over' ? ' active' : '') + (p.rank ? ' done' : '');
     div.innerHTML = '<span class="pdot" style="background:' + COLOR_HEX[p.color] + '"></span>' +
       '<span>' + escapeHtml(p.name) + (p.type === 'ai' ? ' 🤖' : '') + '</span>' +
-      '<span class="pfin">' + (p.rank ? '🏆 #' + p.rank : '🏠 ' + fin + '/4') + '</span>' +
-      '<span class="diceSlot"></span>';
-    if (pi === st.turn) activeDiceSlot = div.querySelector('.diceSlot');
+      '<span class="pfin">' + (p.rank ? '🏆 #' + p.rank : '🏠 ' + fin + '/4') + '</span>';
     row.appendChild(div);
   });
-  if (diceEl && activeDiceSlot) {
-    activeDiceSlot.appendChild(diceEl);
-    const turnHex = COLOR_HEX[currentPlayer().color];
-    diceEl.style.borderColor = turnHex;
-    diceEl.style.boxShadow = '0 0 0 3px ' + turnHex + '40, 0 0 16px ' + turnHex + '59, 0 6px 12px rgba(30,30,60,.18)';
-    diceEl.classList.toggle('canRoll', st.phase === 'roll' && isMyTurnLocal() && !animating);
-  }
-  // banner + roll button
+  // The dice sits ON the board at the current player's court, at the
+  // yard's outer corner, in a tray framed and glowing in that
+  // player's colour. It moves court to court as the turn passes, on
+  // every player's screen. Only the turn owner can tap it: doRoll()
+  // guards the tap, the pulse invites the owner, and .noTap removes
+  // the pointer cursor for everyone else.
   const cp = currentPlayer();
+  const diceEl = $('diceBox');
+  if (diceEl) {
+    const turnHex = COLOR_HEX[cp.color];
+    const pos = DICE_CORNERS[cp.color];
+    diceEl.style.top = pos[0]; diceEl.style.left = pos[1];
+    diceEl.style.borderColor = turnHex;
+    diceEl.style.boxShadow = '0 0 0 3px ' + turnHex + '40, 0 0 16px ' + turnHex + '59, 0 6px 12px rgba(10,10,30,.35)';
+    const mine = st.phase === 'roll' && isMyTurnLocal() && !animating;
+    diceEl.classList.toggle('canRoll', mine);
+    diceEl.classList.toggle('noTap', !mine);
+  }
+  // banner
   const banner = $('turnBanner');
   if (st.phase === 'over') {
     banner.textContent = '🏁 Game over!';
@@ -689,14 +744,13 @@ function renderGame() {
     banner.textContent = COLOR_EMOJI[cp.color] + ' ' + cp.name + '’s turn…';
   } else if (cp.type === 'ai') {
     banner.textContent = '🤖 ' + cp.name + ' is thinking…';
+  } else if (G.mode === 'online') {
+    banner.textContent = st.phase === 'move' ? '🎲 Your turn — tap a glowing token!' : '🎲 Your turn — tap the dice!';
   } else {
     banner.textContent = COLOR_EMOJI[cp.color] + ' ' + cp.name + '’s turn' +
-      (st.phase === 'move' ? ' — tap a glowing token!' : ' — roll the dice!');
+      (st.phase === 'move' ? ' — tap a glowing token!' : ' — tap the dice!');
   }
   banner.style.borderColor = COLOR_HEX[cp.color];
-  const rb = $('rollBtn');
-  rb.disabled = !(st.phase === 'roll' && isMyTurnLocal() && !animating);
-  rb.textContent = st.phase === 'roll' ? '🎲 Roll Dice' : '🎲 ' + (st.dice || '');
   $('reactBar').style.display = G.mode === 'online' ? 'flex' : 'none';
 }
 function escapeHtml(s) {
@@ -782,7 +836,9 @@ async function driveAI() {
   }
 }
 
-$('rollBtn').addEventListener('click', doRoll);
+/* Rolling happens ONLY by tapping the dice itself — there is no
+   roll button anywhere. doRoll() guards turn/phase/animating, so a
+   tap at the wrong time (AI turn, remote online turn) does nothing. */
 $('diceBox').addEventListener('click', doRoll);
 
 /* ================= game over: podium + coins ================= */
